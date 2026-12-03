@@ -87,21 +87,21 @@ button.big{font-size:19px;min-height:58px;padding:16px 28px;width:100%}
     <form id="form" autocomplete="off">
       <label for="who">Your name</label>
       <select id="who" disabled><option value="">Loading names…</option></select>
-      <label for="code">Your access code</label>
-      <input id="code" inputmode="numeric" maxlength="8" placeholder="4-digit code from the organizer">
       <div class="err" id="err" role="alert"></div>
       <button class="big" id="spinBtn" type="submit" disabled>Spin the wheel</button>
     </form>
     <ol class="rules small">
       <li>Each person spins once. You'll never draw your own name.</li>
       <li>Only you see who you got. Keep the screen to yourself.</li>
-      <li>Already spun? Pick your name and enter your code again to see your pick.</li>
+      <li>Names already drawn are taken off the wheel.</li>
+      <li>Spun on this phone before? Tap “See my pick again” below.</li>
     </ol>
+    <div class="row" id="againRow" hidden><button class="gold" id="againBtn" type="button">See my pick again</button></div>
   </div>
   <div class="card center" id="doneCard" hidden>
     <h2>Everyone has spun!</h2>
-    <p class="mute">Keep your pick a secret until the exchange. To see yours again, choose your name below.</p>
-    <div class="row"><button class="gold" id="checkBtn" type="button">Check my pick</button></div>
+    <p class="mute">Keep your pick a secret until the exchange.</p>
+    <div class="row" id="againRow2" hidden><button class="gold" id="againBtn2" type="button">See my pick again</button></div>
   </div>
 </main>
 
@@ -120,27 +120,33 @@ button.big{font-size:19px;min-height:58px;padding:16px 28px;width:100%}
 const API = 'https://script.google.com/macros/s/AKfycbwB7oOjTmhwwpD3nV5WLILSQWiCOD9sagxxsNBmH_YB2T5BfCKpuFgx8xddd1dBd_Mb9Q/exec';
 const $ = s => document.querySelector(s);
 let st = null, busy = false, toastT = 0;
-
 const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500); };
 
-function wheelSVG(k) {
+const KEY = 'so-kk-mypick';
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const short = t => t.length > 12 ? t.slice(0, 11) + '…' : t;
+const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+let shown = [];
+
+function wheelSVG(labels, hit) {
   const C = 160, R = 150, cols = ['#d7263d', '#f2c14e', '#1f7a55', '#fdf8ee'];
   const pt = (deg, r) => { const a = deg * Math.PI / 180; return [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)]; };
-  k = Math.max(k, 1);
+  const k = labels.length;
   let segs = '';
-  if (k === 1) segs = `<circle class="seg" cx="${C}" cy="${C}" r="${R}" fill="${cols[0]}"/><text x="${C}" y="${C - 80}" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="800" fill="#fff">?</text>`;
+  if (!k) segs = `<circle cx="${C}" cy="${C}" r="${R}" fill="#0d3a2a"/>`;
+  else if (k === 1) segs = `<circle class="seg${hit === 0 ? ' hit' : ''}" cx="${C}" cy="${C}" r="${R}" fill="${cols[0]}"/><text x="${C}" y="${C - 85}" text-anchor="middle" dominant-baseline="middle" font-size="22" font-weight="800" fill="#fff">${esc(short(labels[0]))}</text>`;
   else {
-    const a = 360 / k, fs = Math.max(11, Math.min(34, 200 / k + 8));
+    const a = 360 / k, fs = Math.max(9, Math.min(20, 170 / k + 6));
     for (let i = 0; i < k; i++) {
       const [x1, y1] = pt(i * a, R), [x2, y2] = pt((i + 1) * a, R);
       const col = cols[(k % 4 === 1 && i === k - 1) ? 2 : i % 4];
-      segs += `<path class="seg" d="M${C} ${C}L${x1} ${y1}A${R} ${R} 0 ${a > 180 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${col}" stroke="#08261c" stroke-width="1.5"/>`;
-      const c = (i + .5) * a, [tx, ty] = pt(c, R * .6), rot = c <= 180 ? c - 90 : c + 90;
-      segs += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="${col === '#fdf8ee' || col === '#f2c14e' ? '#7a1020' : '#fff'}" transform="rotate(${rot.toFixed(2)} ${tx} ${ty})">?</text>`;
+      segs += `<path class="seg${hit === i ? ' hit' : ''}" d="M${C} ${C}L${x1} ${y1}A${R} ${R} 0 ${a > 180 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${col}" stroke="#08261c" stroke-width="1.5"/>`;
+      const c = (i + .5) * a, [tx, ty] = pt(c, R * .64), rot = c - 90;
+      segs += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="${col === '#fdf8ee' || col === '#f2c14e' ? '#7a1020' : '#fff'}" transform="rotate(${rot.toFixed(2)} ${tx} ${ty})">${esc(short(labels[i]))}</text>`;
     }
   }
-  return `<svg viewBox="0 0 320 320" aria-label="Kris Kringle wheel"><circle cx="160" cy="160" r="156" fill="#f2c14e"/>${segs}<circle cx="160" cy="160" r="30" fill="#08261c" stroke="#f2c14e" stroke-width="4"/><path d="M160 142l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#f2c14e"/></svg>`;
+  return `<svg viewBox="0 0 320 320" aria-label="Wheel with ${k} names"><circle cx="160" cy="160" r="156" fill="#f2c14e"/>${segs}<circle cx="160" cy="160" r="30" fill="#08261c" stroke="#f2c14e" stroke-width="4"/><path d="M160 142l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#f2c14e"/></svg>`;
 }
 
 async function call(params) {
@@ -151,84 +157,92 @@ async function call(params) {
   return r.json();
 }
 
-function render(keepDisc) {
+function wheelNames() {
+  if (!st) return [];
+  const me = $('#who').value;
+  return (st.wheel || []).filter(n => n !== me);
+}
+function drawWheel() {
+  shown = wheelNames();
+  const d = $('#disc'); d.style.transition = 'none'; d.style.transform = 'none'; d.innerHTML = wheelSVG(shown);
+}
+
+function render() {
   if (!st) return;
   if (st.title) { $('#evTitle').textContent = st.title; document.title = st.title; }
   $('#spunN').textContent = st.spun; $('#totalN').textContent = st.total;
-  if (!keepDisc) { const d = $('#disc'); d.style.transition = 'none'; d.style.transform = 'none'; d.innerHTML = wheelSVG(st.pool || st.total); }
   const sel = $('#who'), prev = sel.value;
   sel.innerHTML = '';
   const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Choose your name…'; sel.appendChild(o0);
-  st.names.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(p => {
-    const o = document.createElement('option'); o.value = p.name; o.textContent = p.spun ? p.name + ' (already spun)' : p.name; sel.appendChild(o);
+  st.names.filter(p => !p.spun).map(p => p.name).sort((a, b) => a.localeCompare(b)).forEach(n => {
+    const o = document.createElement('option'); o.value = n; o.textContent = n; sel.appendChild(o);
   });
   if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
   sel.disabled = false; $('#spinBtn').disabled = busy;
   const allDone = st.total > 0 && st.spun >= st.total;
-  if (allDone && !$('#formCard').dataset.forced) { $('#formCard').hidden = true; $('#doneCard').hidden = false; }
-  else { $('#formCard').hidden = false; $('#doneCard').hidden = true; }
-  updateBtn();
-}
-
-function updateBtn() {
-  if (busy || !st) return;
-  const p = st.names.find(x => x.name === $('#who').value);
-  $('#spinBtn').textContent = p && p.spun ? 'Show my pick' : 'Spin the wheel';
+  $('#formCard').hidden = allDone; $('#doneCard').hidden = !allDone;
+  const mine = saved(); $('#againRow').hidden = $('#againRow2').hidden = !mine;
+  if (!busy) drawWheel();
 }
 
 async function load(quiet) {
-  try { st = await call({ action: 'status' }); if (!st.ok) throw 0; render(); }
+  try { const s = await call({ action: 'status' }); if (!s.ok) throw 0; st = s; render(); }
   catch (e) { if (!quiet) $('#err').textContent = "Couldn't load the draw. Check your connection, then refresh the page."; }
+}
+
+function reveal(giver, receiver, again) {
+  $('#revFor').textContent = again ? `${giver}, your Kris Kringle is` : `${giver}, you got`;
+  $('#revName').textContent = receiver;
+  $('#reveal').hidden = false; $('#hideBtn').focus();
 }
 
 async function spin(ev) {
   ev.preventDefault();
   if (busy) return;
   const err = $('#err'); err.textContent = '';
-  const name = $('#who').value, code = $('#code').value.trim();
+  const name = $('#who').value;
   if (!name) return err.textContent = 'Choose your name first.';
-  if (!code) return err.textContent = 'Enter your access code.';
   busy = true; const btn = $('#spinBtn'); btn.disabled = true; btn.textContent = 'Spinning…';
-  const k = Math.max(st ? st.pool : 6, 2), d = $('#disc');
-  d.innerHTML = wheelSVG(k); d.style.transition = 'none'; d.style.transform = 'rotate(0deg)'; void d.offsetWidth;
-  // slow tease spin while the sheet answers
+  const d = $('#disc');
+  d.style.transition = 'none'; d.style.transform = 'rotate(0deg)'; void d.offsetWidth;
   d.style.transition = 'transform 20s linear'; requestAnimationFrame(() => d.style.transform = 'rotate(3600deg)');
   let res;
-  try { res = await call({ action: 'spin', name, code }); }
+  try { res = await call({ action: 'spin', name }); }
   catch (e) { res = { ok: false, error: "Couldn't reach the draw. Check your connection and try again." }; }
   const cur = getComputedStyle(d).transform, m = cur && cur !== 'none' ? cur.match(/matrix\(([^,]+),([^,]+)/) : null;
-  const now = m ? Math.atan2(parseFloat(m[2]), parseFloat(m[1])) * 180 / Math.PI : 0;
+  let now = m ? Math.atan2(parseFloat(m[2]), parseFloat(m[1])) * 180 / Math.PI : 0; if (now < 0) now += 360;
   d.style.transition = 'none'; d.style.transform = `rotate(${now}deg)`; void d.offsetWidth;
   if (!res.ok) {
-    busy = false; btn.disabled = false; updateBtn(); err.textContent = res.error || 'Something went wrong. Try again.';
-    d.style.transition = ''; d.style.transform = 'none'; return;
+    busy = false; btn.disabled = false; btn.textContent = 'Spin the wheel'; err.textContent = res.error || 'Something went wrong. Try again.';
+    load(true); return;
   }
-  if (!res.again) {
-    const seg = rnd(k), a = 360 / k;
-    const target = now - (now % 360) + 360 * 5 + ((360 - (seg + .5) * a) % 360);
-    d.style.transition = 'transform 4.6s cubic-bezier(.12,.72,.08,1)';
-    requestAnimationFrame(() => d.style.transform = `rotate(${target}deg)`);
-    await new Promise(r => setTimeout(r, 4800));
-    const el = d.querySelectorAll('.seg')[seg]; if (el) el.classList.add('hit');
-    await new Promise(r => setTimeout(r, 600));
-  }
-  $('#revFor').textContent = res.again ? `${res.giver}, you already spun. Your Kris Kringle is` : `${res.giver}, your Kris Kringle is`;
-  $('#revName').textContent = res.receiver;
-  $('#reveal').hidden = false; $('#hideBtn').focus();
+  try { localStorage.setItem(KEY, JSON.stringify({ giver: res.giver, receiver: res.receiver })); } catch (e) {}
+  let seg = shown.indexOf(res.receiver);
+  if (seg < 0) { shown = shown.concat([res.receiver]); d.innerHTML = wheelSVG(shown); seg = shown.length - 1; }
+  const k = shown.length, a = 360 / k;
+  const target = now + 360 * 5 + (((360 - (seg + .5) * a) - now) % 360 + 360) % 360;
+  d.style.transition = 'transform 4.6s cubic-bezier(.12,.72,.08,1)';
+  requestAnimationFrame(() => d.style.transform = `rotate(${target}deg)`);
+  await new Promise(r => setTimeout(r, 4800));
+  const el = d.querySelectorAll('.seg')[seg]; if (el) el.classList.add('hit');
+  await new Promise(r => setTimeout(r, 700));
+  reveal(res.giver, res.receiver, false);
 }
 
 function hide() {
-  $('#revName').textContent = ''; $('#reveal').hidden = true; $('#code').value = ''; $('#who').value = '';
-  busy = false; toast('Result hidden. Keep it secret!');
+  $('#revName').textContent = ''; $('#reveal').hidden = true; $('#who').value = '';
+  busy = false; $('#spinBtn').textContent = 'Spin the wheel'; toast('Result hidden. Keep it secret!');
   load(true);
 }
+const again = () => { const m = saved(); if (m) reveal(m.giver, m.receiver, true); };
 
 $('#form').addEventListener('submit', spin);
-$('#who').addEventListener('change', updateBtn);
+$('#who').addEventListener('change', () => { if (!busy) drawWheel(); });
 $('#hideBtn').addEventListener('click', hide);
-$('#checkBtn').addEventListener('click', () => { $('#formCard').dataset.forced = '1'; $('#formCard').hidden = false; $('#doneCard').hidden = true; });
-$('#disc').innerHTML = wheelSVG(8);
-if (API.startsWith('https://')) { load(); setInterval(() => { if (!busy && $('#reveal').hidden) load(true); }, 20000); }
+$('#againBtn').addEventListener('click', again);
+$('#againBtn2').addEventListener('click', again);
+$('#disc').innerHTML = wheelSVG(['?', '?', '?', '?', '?', '?', '?', '?']);
+if (API.startsWith('https://')) { load(); setInterval(() => { if (!busy && $('#reveal').hidden) load(true); }, 15000); }
 else $('#err').textContent = 'This page is not connected to the sheet yet.';
 }
 </script>
