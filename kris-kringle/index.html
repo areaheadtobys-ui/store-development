@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Store Ops Exchange Gift</title>
+<meta name="description" content="Pick your name, spin once, keep it secret.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Store Ops Exchange Gift – Spin the wheel">
+<meta property="og:description" content="Secret Kris Kringle 2026. Pick your name, spin once, keep it secret.">
+<meta property="og:url" content="https://areaheadtobys-ui.github.io/store-development/kris-kringle/">
+<meta property="og:image" content="https://areaheadtobys-ui.github.io/store-development/kris-kringle/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://areaheadtobys-ui.github.io/store-development/kris-kringle/preview.jpg">
+<meta name="theme-color" content="#0f3d2e">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm office-party fun, careful about secrecy
+   IDEA: one shared prize wheel everyone spins from their own phone
+   COLOUR and TYPE: pine green field, berry red accent, gold support; Berkshire Swash titles, Nunito body */
+:root{color-scheme:dark;--bg:#0f3d2e;--bg2:#08261c;--card:#145039;--card2:#0d3a2a;--ink:#fdf8ee;--mute:#c4d9cb;--red:#d7263d;--red2:#a5182c;--gold:#f2c14e;--line:rgba(255,255,255,.18)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(circle at 12% 18%,rgba(255,255,255,.10) 0 2px,transparent 3px) 0 0/90px 90px,
+ radial-gradient(circle at 60% 70%,rgba(255,255,255,.07) 0 1.5px,transparent 2.5px) 0 0/70px 70px,
+ radial-gradient(ellipse at top,#1b6247 0,var(--bg) 45%,var(--bg2) 100%) fixed}
+main{max-width:720px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,16px) 56px}
+h1,h2,.tagname{font-family:"Berkshire Swash",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(32px,7vw,50px);color:var(--gold);text-align:center}
+h2{font-size:clamp(26px,5vw,36px);text-align:center}
+p{margin:.4em 0}.mute{color:var(--mute)}.center{text-align:center}.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px);margin-top:20px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+label{display:block;font-weight:800;margin:14px 0 6px}
+input,textarea,select{width:100%;font:16px/1.4 Nunito,sans-serif;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+select{min-height:50px}
+textarea{min-height:200px;resize:vertical}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button{font:800 16px/1.2 Nunito,sans-serif;min-height:48px;padding:12px 20px;border-radius:999px;border:0;cursor:pointer;color:#fff;background:var(--red);box-shadow:0 4px 0 var(--red2)}
+button:active{transform:translateY(2px);box-shadow:0 2px 0 var(--red2)}
+button:disabled{opacity:.55;cursor:default}
+button.gold{background:var(--gold);color:#3a2a00;box-shadow:0 4px 0 #b88a1d}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+button.big{font-size:19px;min-height:58px;padding:16px 28px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.row>button{flex:1 1 200px}
+.err{color:#ffb3bd;font-weight:700;min-height:1.5em;margin-top:8px}
+.rules{margin:10px 0 0;padding-left:1.2em;color:var(--mute)}.rules li{margin:3px 0}
+.progress{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
+.pill{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;font-size:15px;white-space:nowrap}
+.pill b{color:var(--gold)}
+.wheel{position:relative;width:min(78vw,340px);aspect-ratio:1;margin:22px auto 8px}
+.wheel.lg{width:min(86vw,420px)}
+.disc{position:absolute;inset:0;transition:transform 4.6s cubic-bezier(.12,.72,.08,1)}
+.disc svg{width:100%;height:100%;display:block;filter:drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+.pointer{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:34px;height:44px;z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+.seg.hit{stroke:#fff!important;stroke-width:6!important;filter:brightness(1.15)}
+.tag{position:relative;max-width:520px;margin:6vh auto 0;background:#fdf8ee;color:#2b1d12;border-radius:22px;padding:42px 26px 30px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.tag:before{content:"";position:absolute;top:14px;left:50%;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 3px var(--gold)}
+.tag .for{font-weight:700;color:#6b5a48}
+.tagname{font-size:clamp(40px,11vw,72px);color:var(--red);margin:16px 0 10px;overflow-wrap:anywhere}
+.tag .note{color:#6b5a48;font-size:15px}
+.tag button{margin-top:20px}
+#reveal{position:fixed;inset:0;z-index:20;overflow:auto;padding:16px;background:rgba(8,38,28,.97)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:#3a2a00;font-weight:800;padding:12px 20px;border-radius:999px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:92vw;text-align:center}
+.foot{text-align:center;margin-top:26px}
+.foot button{min-height:44px;font-size:14px;padding:8px 16px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
+.chip.on{border-color:var(--gold);color:var(--gold)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.disc{transition-duration:.01s}}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="evTitle">Secret Kris Kringle</h1>
+  <div class="progress"><span class="pill"><b id="spunN">–</b> of <b id="totalN">–</b> have spun</span></div>
+  <div class="wheel"><svg class="pointer" viewBox="0 0 34 44"><path d="M2 2h30L17 42z" fill="#f2c14e" stroke="#7a5a10" stroke-width="2"/></svg><div class="disc" id="disc"></div></div>
+
+  <div class="card" id="formCard">
+    <h2>Spin your Kris Kringle</h2>
+    <form id="form" autocomplete="off">
+      <label for="who">Your name</label>
+      <select id="who" disabled><option value="">Loading names…</option></select>
+      <label for="code">Your access code</label>
+      <input id="code" inputmode="numeric" maxlength="8" placeholder="4-digit code from the organizer">
+      <div class="err" id="err" role="alert"></div>
+      <button class="big" id="spinBtn" type="submit" disabled>Spin the wheel</button>
+    </form>
+    <ol class="rules small">
+      <li>Each person spins once. You'll never draw your own name.</li>
+      <li>Only you see who you got. Keep the screen to yourself.</li>
+      <li>Already spun? Pick your name and enter your code again to see your pick.</li>
+    </ol>
+  </div>
+  <div class="card center" id="doneCard" hidden>
+    <h2>Everyone has spun!</h2>
+    <p class="mute">Keep your pick a secret until the exchange. To see yours again, choose your name below.</p>
+    <div class="row"><button class="gold" id="checkBtn" type="button">Check my pick</button></div>
+  </div>
+</main>
+
+<div id="reveal" hidden>
+  <div class="tag">
+    <p class="for" id="revFor"></p>
+    <div class="tagname" id="revName"></div>
+    <p class="note">Remember this name and keep it secret until the exchange.</p>
+    <button class="big" id="hideBtn" type="button">DONE / HIDE RESULT</button>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const API = 'https://script.google.com/macros/s/AKfycbwB7oOjTmhwwpD3nV5WLILSQWiCOD9sagxxsNBmH_YB2T5BfCKpuFgx8xddd1dBd_Mb9Q/exec';
+const $ = s => document.querySelector(s);
+let st = null, busy = false, toastT = 0;
+
+const rnd = n => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 3500); };
+
+function wheelSVG(k) {
+  const C = 160, R = 150, cols = ['#d7263d', '#f2c14e', '#1f7a55', '#fdf8ee'];
+  const pt = (deg, r) => { const a = deg * Math.PI / 180; return [(C + r * Math.sin(a)).toFixed(2), (C - r * Math.cos(a)).toFixed(2)]; };
+  k = Math.max(k, 1);
+  let segs = '';
+  if (k === 1) segs = `<circle class="seg" cx="${C}" cy="${C}" r="${R}" fill="${cols[0]}"/><text x="${C}" y="${C - 80}" text-anchor="middle" dominant-baseline="middle" font-size="40" font-weight="800" fill="#fff">?</text>`;
+  else {
+    const a = 360 / k, fs = Math.max(11, Math.min(34, 200 / k + 8));
+    for (let i = 0; i < k; i++) {
+      const [x1, y1] = pt(i * a, R), [x2, y2] = pt((i + 1) * a, R);
+      const col = cols[(k % 4 === 1 && i === k - 1) ? 2 : i % 4];
+      segs += `<path class="seg" d="M${C} ${C}L${x1} ${y1}A${R} ${R} 0 ${a > 180 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${col}" stroke="#08261c" stroke-width="1.5"/>`;
+      const c = (i + .5) * a, [tx, ty] = pt(c, R * .6), rot = c <= 180 ? c - 90 : c + 90;
+      segs += `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="${col === '#fdf8ee' || col === '#f2c14e' ? '#7a1020' : '#fff'}" transform="rotate(${rot.toFixed(2)} ${tx} ${ty})">?</text>`;
+    }
+  }
+  return `<svg viewBox="0 0 320 320" aria-label="Kris Kringle wheel"><circle cx="160" cy="160" r="156" fill="#f2c14e"/>${segs}<circle cx="160" cy="160" r="30" fill="#08261c" stroke="#f2c14e" stroke-width="4"/><path d="M160 142l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#f2c14e"/></svg>`;
+}
+
+async function call(params) {
+  const u = new URL(API); Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
+  u.searchParams.set('t', Date.now());
+  const r = await fetch(u.toString(), { redirect: 'follow' });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+function render(keepDisc) {
+  if (!st) return;
+  if (st.title) { $('#evTitle').textContent = st.title; document.title = st.title; }
+  $('#spunN').textContent = st.spun; $('#totalN').textContent = st.total;
+  if (!keepDisc) { const d = $('#disc'); d.style.transition = 'none'; d.style.transform = 'none'; d.innerHTML = wheelSVG(st.pool || st.total); }
+  const sel = $('#who'), prev = sel.value;
+  sel.innerHTML = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Choose your name…'; sel.appendChild(o0);
+  st.names.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(p => {
+    const o = document.createElement('option'); o.value = p.name; o.textContent = p.spun ? p.name + ' (already spun)' : p.name; sel.appendChild(o);
+  });
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  sel.disabled = false; $('#spinBtn').disabled = busy;
+  const allDone = st.total > 0 && st.spun >= st.total;
+  if (allDone && !$('#formCard').dataset.forced) { $('#formCard').hidden = true; $('#doneCard').hidden = false; }
+  else { $('#formCard').hidden = false; $('#doneCard').hidden = true; }
+  updateBtn();
+}
+
+function updateBtn() {
+  if (busy || !st) return;
+  const p = st.names.find(x => x.name === $('#who').value);
+  $('#spinBtn').textContent = p && p.spun ? 'Show my pick' : 'Spin the wheel';
+}
+
+async function load(quiet) {
+  try { st = await call({ action: 'status' }); if (!st.ok) throw 0; render(); }
+  catch (e) { if (!quiet) $('#err').textContent = "Couldn't load the draw. Check your connection, then refresh the page."; }
+}
+
+async function spin(ev) {
+  ev.preventDefault();
+  if (busy) return;
+  const err = $('#err'); err.textContent = '';
+  const name = $('#who').value, code = $('#code').value.trim();
+  if (!name) return err.textContent = 'Choose your name first.';
+  if (!code) return err.textContent = 'Enter your access code.';
+  busy = true; const btn = $('#spinBtn'); btn.disabled = true; btn.textContent = 'Spinning…';
+  const k = Math.max(st ? st.pool : 6, 2), d = $('#disc');
+  d.innerHTML = wheelSVG(k); d.style.transition = 'none'; d.style.transform = 'rotate(0deg)'; void d.offsetWidth;
+  // slow tease spin while the sheet answers
+  d.style.transition = 'transform 20s linear'; requestAnimationFrame(() => d.style.transform = 'rotate(3600deg)');
+  let res;
+  try { res = await call({ action: 'spin', name, code }); }
+  catch (e) { res = { ok: false, error: "Couldn't reach the draw. Check your connection and try again." }; }
+  const cur = getComputedStyle(d).transform, m = cur && cur !== 'none' ? cur.match(/matrix\(([^,]+),([^,]+)/) : null;
+  const now = m ? Math.atan2(parseFloat(m[2]), parseFloat(m[1])) * 180 / Math.PI : 0;
+  d.style.transition = 'none'; d.style.transform = `rotate(${now}deg)`; void d.offsetWidth;
+  if (!res.ok) {
+    busy = false; btn.disabled = false; updateBtn(); err.textContent = res.error || 'Something went wrong. Try again.';
+    d.style.transition = ''; d.style.transform = 'none'; return;
+  }
+  if (!res.again) {
+    const seg = rnd(k), a = 360 / k;
+    const target = now - (now % 360) + 360 * 5 + ((360 - (seg + .5) * a) % 360);
+    d.style.transition = 'transform 4.6s cubic-bezier(.12,.72,.08,1)';
+    requestAnimationFrame(() => d.style.transform = `rotate(${target}deg)`);
+    await new Promise(r => setTimeout(r, 4800));
+    const el = d.querySelectorAll('.seg')[seg]; if (el) el.classList.add('hit');
+    await new Promise(r => setTimeout(r, 600));
+  }
+  $('#revFor').textContent = res.again ? `${res.giver}, you already spun. Your Kris Kringle is` : `${res.giver}, your Kris Kringle is`;
+  $('#revName').textContent = res.receiver;
+  $('#reveal').hidden = false; $('#hideBtn').focus();
+}
+
+function hide() {
+  $('#revName').textContent = ''; $('#reveal').hidden = true; $('#code').value = ''; $('#who').value = '';
+  busy = false; toast('Result hidden. Keep it secret!');
+  load(true);
+}
+
+$('#form').addEventListener('submit', spin);
+$('#who').addEventListener('change', updateBtn);
+$('#hideBtn').addEventListener('click', hide);
+$('#checkBtn').addEventListener('click', () => { $('#formCard').dataset.forced = '1'; $('#formCard').hidden = false; $('#doneCard').hidden = true; });
+$('#disc').innerHTML = wheelSVG(8);
+if (API.startsWith('https://')) { load(); setInterval(() => { if (!busy && $('#reveal').hidden) load(true); }, 20000); }
+else $('#err').textContent = 'This page is not connected to the sheet yet.';
+}
+</script>
+</body>
+</html>
