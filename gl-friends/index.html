@@ -73,6 +73,8 @@ button.big{font-size:19px;min-height:58px;padding:16px 28px;width:100%}
 .chip{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:14px}
 .chip.on{border-color:var(--gold);color:var(--gold)}
 [hidden]{display:none!important}
+@keyframes whirl{to{transform:rotate(360deg)}}
+.disc.waiting{transition:none!important;animation:whirl .8s linear infinite}
 @media (prefers-reduced-motion:reduce){.disc{transition-duration:.01s}}
 </style>
 </head>
@@ -149,10 +151,12 @@ function wheelSVG(labels, hit) {
   return `<svg viewBox="0 0 320 320" aria-label="Wheel with ${k} hidden names"><circle cx="160" cy="160" r="156" fill="#f2c14e"/>${segs}<circle cx="160" cy="160" r="30" fill="#08261c" stroke="#f2c14e" stroke-width="4"/><path d="M160 142l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#f2c14e"/></svg>`;
 }
 
-async function call(params) {
+async function call(params, ms) {
   const u = new URL(API); Object.entries(params).forEach(([k, v]) => u.searchParams.set(k, v));
   u.searchParams.set('t', Date.now());
-  const r = await fetch(u.toString(), { redirect: 'follow' });
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms || 30000);
+  let r;
+  try { r = await fetch(u.toString(), { redirect: 'follow', signal: ac.signal }); } finally { clearTimeout(tm); }
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 }
@@ -204,13 +208,14 @@ async function spin(ev) {
   if (!name) return err.textContent = 'Choose your name first.';
   busy = true; const btn = $('#spinBtn'); btn.disabled = true; btn.textContent = 'Spinning…';
   const d = $('#disc');
-  d.style.transition = 'none'; d.style.transform = 'rotate(0deg)'; void d.offsetWidth;
-  d.style.transition = 'transform 20s linear'; requestAnimationFrame(() => d.style.transform = 'rotate(3600deg)');
+  d.style.transition = 'none'; d.style.transform = 'none'; void d.offsetWidth;
+  d.classList.add('waiting');
   let res;
-  try { res = await call({ action: 'spin', name }); }
-  catch (e) { res = { ok: false, error: "Couldn't reach the draw. Check your connection and try again." }; }
+  try { res = await call({ action: 'spin', name }, 60000); }
+  catch (e) { res = { ok: false, error: e && e.name === 'AbortError' ? "The draw is taking too long. Wait a moment, refresh the page, then tap “See my pick again” or spin again." : "Couldn't reach the draw. Check your connection and try again." }; }
   const cur = getComputedStyle(d).transform, m = cur && cur !== 'none' ? cur.match(/matrix\(([^,]+),([^,]+)/) : null;
   let now = m ? Math.atan2(parseFloat(m[2]), parseFloat(m[1])) * 180 / Math.PI : 0; if (now < 0) now += 360;
+  d.classList.remove('waiting');
   d.style.transition = 'none'; d.style.transform = `rotate(${now}deg)`; void d.offsetWidth;
   if (!res.ok) {
     busy = false; btn.disabled = false; btn.textContent = 'Spin the wheel'; err.textContent = res.error || 'Something went wrong. Try again.';
